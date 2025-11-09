@@ -174,6 +174,82 @@ class FockBasis:
 
         return new_state, sign
 
+    @staticmethod
+    def annihilate_fermion(state: int, site: int) -> Tuple[int, int]:
+        """
+        Annihilate a fermion at a given site, computing the sign.
+
+        Args:
+            state: Initial state
+            site: Site to annihilate at
+
+        Returns:
+            Tuple of (new_state, sign), where sign is ±1.
+            Returns (0, 0) if site is empty.
+        """
+        # Check if site is occupied
+        if not (state & (1 << site)):
+            return 0, 0
+
+        # Calculate fermion sign (count particles to the left)
+        mask = (1 << site) - 1
+        n_left = FockBasis.popcount(state & mask)
+        sign = 1 if n_left % 2 == 0 else -1
+
+        # Remove particle
+        new_state = state ^ (1 << site)
+
+        return new_state, sign
+
+    @staticmethod
+    def create_fermion(state: int, site: int) -> Tuple[int, int]:
+        """
+        Create a fermion at a given site, computing the sign.
+
+        Args:
+            state: Initial state
+            site: Site to create at
+
+        Returns:
+            Tuple of (new_state, sign), where sign is ±1.
+            Returns (0, 0) if site is already occupied.
+        """
+        # Check if site is empty
+        if state & (1 << site):
+            return 0, 0
+
+        # Calculate fermion sign (count particles to the left)
+        mask = (1 << site) - 1
+        n_left = FockBasis.popcount(state & mask)
+        sign = 1 if n_left % 2 == 0 else -1
+
+        # Add particle
+        new_state = state | (1 << site)
+
+        return new_state, sign
+
+    def state_to_index(self, up_state: int, down_state: int) -> int:
+        """
+        Get the index of a state in the full Hilbert space.
+
+        This is an alias for get_index() but raises KeyError if not found,
+        which is more convenient for some use cases.
+
+        Args:
+            up_state: Spin-up configuration
+            down_state: Spin-down configuration
+
+        Returns:
+            Index in the combined basis
+
+        Raises:
+            KeyError: If state not found in basis
+        """
+        idx = self.get_index(up_state, down_state)
+        if idx == -1:
+            raise KeyError(f"State not found in basis: up={bin(up_state)}, down={bin(down_state)}")
+        return idx
+
     def __repr__(self) -> str:
         return (f"FockBasis(L={self.L}, N_up={self.N_up}, N_down={self.N_down}, "
                 f"dim={self.dim})")
